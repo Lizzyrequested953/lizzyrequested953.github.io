@@ -1,913 +1,717 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
-  <head>
-    <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
-    />
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Core Protocol - Крафт</title>
-    <link
-      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700&display=swap"
-      rel="stylesheet"
-    />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet">
     <style>
-      :root {
-        --bg-color: #0b0d1a;
-        --panel-bg: rgba(8, 12, 24, 0.6);
-        --neon-blue: #4a9eff;
-        --neon-purple: #b47aff;
-        --text-main: #d0d8ee;
-        --text-sub: #8899bb;
-        --border-glow: rgba(74, 158, 255, 0.3);
-      }
-
-      * {
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
-        user-select: none;
-        -webkit-tap-highlight-color: transparent;
-      }
-
-      body {
-        background-color: var(--bg-color);
-        color: var(--text-main);
-        font-family: "Space Grotesk", sans-serif;
-        overflow: hidden; /* Прокрутка только внутри контейнера */
-        width: 100vw;
-        height: 100vh;
-      }
-
-      /* Фоновые эффекты */
-      #matrix-canvas {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        z-index: 1;
-        opacity: 0.12;
-        pointer-events: none;
-      }
-
-      .bg-gradient {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background:
-          radial-gradient(
-            circle at 10% 10%,
-            rgba(74, 158, 255, 0.1) 0%,
-            transparent 40%
-          ),
-          radial-gradient(
-            circle at 90% 90%,
-            rgba(180, 122, 255, 0.1) 0%,
-            transparent 40%
-          );
-        z-index: 2;
-        pointer-events: none;
-      }
-
-      /* Главный контейнер (с прокруткой) */
-      .app-container {
-        position: relative;
-        z-index: 10;
-        width: 100%;
-        height: 100%;
-        overflow-y: auto;
-        display: flex;
-        flex-direction: column;
-        padding-bottom: 40px; /* Отступ снизу для удобства скролла */
-      }
-
-      .app-container::-webkit-scrollbar {
-        width: 6px;
-      }
-      .app-container::-webkit-scrollbar-thumb {
-        background: var(--neon-blue);
-        border-radius: 3px;
-      }
-
-      /* Шапка */
-      .header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 15px 24px;
-        border-bottom: 1px solid var(--border-glow);
-        background: rgba(8, 12, 24, 0.8);
-        backdrop-filter: blur(10px);
-        position: sticky;
-        top: 0;
-        z-index: 20;
-      }
-
-      .logo {
-        font-size: 18px;
-        font-weight: 700;
-        letter-spacing: 2px;
-        text-shadow: 0 0 8px var(--neon-blue);
-      }
-      .logo span {
-        font-size: 11px;
-        color: var(--text-sub);
-        font-weight: 400;
-        letter-spacing: 1px;
-      }
-
-      .status {
-        font-size: 11px;
-        color: var(--text-sub);
-        text-align: right;
-        line-height: 1.5;
-      }
-
-      /* Сетка колонок */
-      .main-grid {
-        display: grid;
-        grid-template-columns: 280px 1fr 280px;
-        gap: 24px;
-        padding: 24px;
-        max-width: 1200px;
-        margin: 0 auto;
-        width: 100%;
-      }
-
-      /* Общие стили панелей */
-      .panel {
-        background: var(--panel-bg);
-        border: 1px solid var(--border-glow);
-        border-radius: 12px;
-        padding: 20px;
-        backdrop-filter: blur(12px);
-        display: flex;
-        flex-direction: column;
-      }
-
-      .panel-header {
-        font-size: 12px;
-        text-transform: uppercase;
-        letter-spacing: 2px;
-        color: var(--neon-blue);
-        margin-bottom: 15px;
-        border-bottom: 1px dashed rgba(74, 158, 255, 0.3);
-        padding-bottom: 10px;
-      }
-
-      /* Левая колонка - Реагенты и Рецепты */
-      .reagents-list {
-        margin-bottom: 20px;
-      }
-      .reagent-item {
-        display: flex;
-        justify-content: space-between;
-        font-size: 12px;
-        margin-bottom: 8px;
-        color: var(--text-sub);
-      }
-      .reagent-item span:last-child {
-        color: var(--text-main);
-        font-weight: bold;
-      }
-
-      .btn-ghost {
-        background: transparent;
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        color: var(--text-sub);
-        padding: 8px;
-        border-radius: 6px;
-        font-family: inherit;
-        font-size: 11px;
-        text-transform: uppercase;
-        cursor: pointer;
-        margin-bottom: 20px;
-      }
-
-      .recipe-list {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-      .recipe-item {
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        padding: 10px 15px;
-        border-radius: 6px;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        transition: all 0.2s;
-        font-size: 14px;
-      }
-      .recipe-item:hover,
-      .recipe-item.active {
-        border-color: var(--neon-blue);
-        background: rgba(74, 158, 255, 0.1);
-        box-shadow: inset 0 0 10px rgba(74, 158, 255, 0.1);
-      }
-      .recipe-item .icon {
-        font-size: 18px;
-        color: var(--neon-purple);
-      }
-
-      /* Центральная колонка - Артефакт */
-      .center-panel {
-        align-items: center;
-        text-align: center;
-        justify-content: center;
-        padding: 40px 20px;
-      }
-
-      .glow-ring-container {
-        position: relative;
-        width: 160px;
-        height: 160px;
-        margin-bottom: 30px;
-      }
-
-      .glow-ring {
-        width: 100%;
-        height: 100%;
-        border-radius: 50%;
-        border: 2px dashed rgba(74, 158, 255, 0.2);
-        border-top: 2px solid var(--neon-blue);
-        border-bottom: 2px solid var(--neon-purple);
-        animation: spin 8s linear infinite;
-        box-shadow:
-          0 0 20px rgba(74, 158, 255, 0.1),
-          inset 0 0 20px rgba(180, 122, 255, 0.1);
-      }
-
-      .item-icon {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        font-size: 60px;
-        text-shadow: 0 0 15px var(--neon-purple);
-        color: #fff;
-        transition: transform 0.3s;
-      }
-
-      .timer-circle {
-        position: absolute;
-        top: -10px;
-        left: -10px;
-        right: -10px;
-        bottom: -10px;
-        border-radius: 50%;
-        border: 3px solid transparent;
-        border-top-color: var(--neon-blue);
-        opacity: 0;
-        animation: spin 2s linear infinite reverse;
-      }
-
-      @keyframes spin {
-        100% {
-          transform: rotate(360deg);
+        :root {
+            --bg-color: #0b0d1a;
+            --panel-bg: rgba(8, 12, 24, 0.7);
+            --neon-blue: #4a9eff;
+            --neon-purple: #b47aff;
+            --text-main: #d0d8ee;
+            --text-sub: #aabbcc;
+            --border-glow: rgba(74, 158, 255, 0.3);
+            --shadow-text: 0 2px 10px rgba(0, 0, 0, 0.8);
         }
-      }
 
-      .item-name {
-        font-size: 24px;
-        font-weight: 700;
-        margin-bottom: 5px;
-        background: linear-gradient(
-          90deg,
-          var(--neon-blue),
-          var(--neon-purple)
-        );
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        min-height: 30px;
-      }
-
-      .status-text {
-        font-size: 12px;
-        color: var(--text-sub);
-        text-transform: uppercase;
-        letter-spacing: 2px;
-        margin-bottom: 25px;
-        height: 15px;
-      }
-
-      .buff-display {
-        font-size: 13px;
-        color: var(--neon-blue);
-        background: rgba(74, 158, 255, 0.1);
-        padding: 8px 15px;
-        border-radius: 4px;
-        border: 1px solid var(--neon-blue);
-        margin-bottom: 25px;
-        opacity: 0;
-        transition: opacity 0.3s;
-      }
-
-      .btn-craft {
-        width: 100%;
-        max-width: 250px;
-        padding: 16px;
-        background: rgba(74, 158, 255, 0.1);
-        border: 1px solid var(--neon-blue);
-        color: #fff;
-        font-family: inherit;
-        font-size: 14px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 3px;
-        border-radius: 8px;
-        cursor: pointer;
-        box-shadow: 0 0 15px rgba(74, 158, 255, 0.2);
-        transition: all 0.2s;
-        position: relative;
-        overflow: hidden;
-      }
-      .btn-craft:active {
-        transform: scale(0.98);
-      }
-      .btn-craft:disabled {
-        border-color: #445566;
-        color: #8899bb;
-        background: transparent;
-        box-shadow: none;
-        cursor: not-allowed;
-      }
-
-      /* Правая колонка - Характеристики */
-      .info-row {
-        display: flex;
-        justify-content: space-between;
-        font-size: 13px;
-        margin-bottom: 12px;
-      }
-      .info-row.rarity {
-        opacity: 0;
-        transition: opacity 0.3s;
-      }
-
-      .progress-wrapper {
-        margin: 20px 0;
-      }
-      .progress-label {
-        font-size: 11px;
-        color: var(--text-sub);
-        margin-bottom: 5px;
-        display: flex;
-        justify-content: space-between;
-      }
-      .progress-bg {
-        width: 100%;
-        height: 6px;
-        background: rgba(255, 255, 255, 0.1);
-        border-radius: 3px;
-        overflow: hidden;
-      }
-      .progress-fill {
-        height: 100%;
-        width: 0%;
-        background: var(--neon-blue);
-        box-shadow: 0 0 10px var(--neon-blue);
-      }
-
-      .stats-box {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        margin-top: auto;
-      }
-      .stat-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        background: rgba(255, 255, 255, 0.03);
-        padding: 10px 15px;
-        border-radius: 6px;
-        border: 1px solid rgba(255, 255, 255, 0.05);
-      }
-      .stat-label {
-        font-size: 12px;
-        color: var(--text-sub);
-        text-transform: uppercase;
-      }
-      .stat-val {
-        font-size: 16px;
-        font-weight: 700;
-        color: #fff;
-      }
-
-      /* Эффект вспышки */
-      .flash {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background: #ffffff;
-        z-index: 100;
-        pointer-events: none;
-        opacity: 0;
-        transition: opacity 0.2s ease-out;
-      }
-
-      /* Адаптивность для мобильных */
-      @media (max-width: 768px) {
-        .main-grid {
-          grid-template-columns: 1fr;
-          gap: 16px;
-          padding: 16px;
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
         }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Space Grotesk', sans-serif;
+            overflow: hidden; 
+            width: 100vw;
+            height: 100vh;
+        }
+
+        #matrix-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 1;
+            opacity: 0.12;
+            pointer-events: none;
+        }
+
+        .bg-gradient {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: radial-gradient(circle at 10% 10%, rgba(74, 158, 255, 0.15) 0%, transparent 45%),
+                        radial-gradient(circle at 90% 90%, rgba(180, 122, 255, 0.15) 0%, transparent 45%);
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .app-container {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            height: 100%;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            padding-bottom: 30px; 
+        }
+        
+        .app-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        .app-container::-webkit-scrollbar-thumb {
+            background: var(--neon-blue);
+            border-radius: 3px;
+        }
+
         .header {
-          padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border-glow);
+            background: rgba(8, 12, 24, 0.85);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 20;
         }
+
         .logo {
-          font-size: 16px;
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            text-shadow: 0 0 10px var(--neon-blue), var(--shadow-text);
         }
+        .logo span {
+            font-size: 13px;
+            color: var(--text-sub);
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-shadow: var(--shadow-text);
+        }
+
+        .status {
+            font-size: 13px;
+            color: var(--text-sub);
+            text-align: right;
+            line-height: 1.6;
+            font-weight: 700;
+            text-shadow: var(--shadow-text);
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            padding: 24px;
+            max-width: 1000px;
+            margin: 0 auto;
+            width: 100%;
+            flex-grow: 1;
+        }
+
         .panel {
-          padding: 16px;
+            background: var(--panel-bg);
+            border: 1px solid var(--border-glow);
+            border-radius: 16px;
+            padding: 24px;
+            backdrop-filter: blur(16px);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
         }
+
+        .panel-header {
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 700;
+            color: var(--neon-blue);
+            margin-bottom: 20px;
+            border-bottom: 1px dashed rgba(74, 158, 255, 0.3);
+            padding-bottom: 12px;
+            text-shadow: var(--shadow-text);
+        }
+
         .center-panel {
-          padding: 30px 16px;
+            align-items: center;
+            text-align: center;
+            justify-content: center;
         }
+
         .glow-ring-container {
-          width: 120px;
-          height: 120px;
+            position: relative;
+            width: 180px;
+            height: 180px;
+            margin-bottom: 30px;
         }
+
+        .glow-ring {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 2px dashed rgba(74, 158, 255, 0.25);
+            border-top: 3px solid var(--neon-blue);
+            border-bottom: 3px solid var(--neon-purple);
+            animation: spin 8s linear infinite;
+            box-shadow: 0 0 25px rgba(74, 158, 255, 0.15), inset 0 0 25px rgba(180, 122, 255, 0.15);
+        }
+
         .item-icon {
-          font-size: 45px;
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 70px;
+            text-shadow: 0 0 20px var(--neon-purple), var(--shadow-text);
+            color: #fff;
+            transition: transform 0.3s;
         }
+
+        .timer-circle {
+            position: absolute;
+            top: -12px; left: -12px; right: -12px; bottom: -12px;
+            border-radius: 50%;
+            border: 4px solid transparent;
+            border-top-color: var(--neon-blue);
+            opacity: 0;
+            animation: spin 2s linear infinite reverse;
+        }
+
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
         .item-name {
-          font-size: 20px;
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            background: linear-gradient(90deg, var(--neon-blue), var(--neon-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            min-height: 34px;
+            filter: drop-shadow(0 2px 5px rgba(0,0,0,0.8));
         }
-      }
+
+        .status-text {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-sub);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 25px;
+            height: 18px;
+            text-shadow: var(--shadow-text);
+        }
+
+        .buff-display {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--neon-blue);
+            background: rgba(74, 158, 255, 0.15);
+            padding: 12px 20px;
+            border-radius: 8px;
+            border: 1px solid var(--neon-blue);
+            margin-bottom: 25px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            text-shadow: var(--shadow-text);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+
+        .btn-craft {
+            width: 100%;
+            max-width: 300px;
+            padding: 18px;
+            background: rgba(74, 158, 255, 0.15);
+            border: 2px solid var(--neon-blue);
+            color: #fff;
+            font-family: inherit;
+            font-size: 18px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(74, 158, 255, 0.25), var(--shadow-text);
+            text-shadow: 0 0 5px rgba(0,0,0,0.8);
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+            min-height: 48px;
+        }
+        .btn-craft:active { transform: scale(0.97); }
+        .btn-craft:disabled {
+            border-color: #445566;
+            color: #8899bb;
+            background: rgba(255,255,255,0.05);
+            box-shadow: none;
+            cursor: not-allowed;
+            text-shadow: none;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 15px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            text-shadow: var(--shadow-text);
+        }
+        .info-row.rarity { opacity: 0; transition: opacity 0.3s; }
+        
+        .progress-wrapper {
+            margin: 24px 0;
+        }
+        .progress-label {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-sub);
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            text-shadow: var(--shadow-text);
+        }
+        .progress-bg {
+            width: 100%;
+            height: 10px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            overflow: hidden;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--neon-blue), var(--neon-purple));
+            box-shadow: 0 0 15px var(--neon-blue);
+        }
+
+        .stats-box {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: auto;
+        }
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 12px 18px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.08);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+        .stat-label { 
+            font-size: 14px; 
+            font-weight: 700;
+            color: var(--text-sub); 
+            text-transform: uppercase; 
+            text-shadow: var(--shadow-text);
+        }
+        .stat-val { 
+            font-size: 20px; 
+            font-weight: 700; 
+            color: #fff; 
+            text-shadow: var(--shadow-text);
+        }
+
+        .recipe-scroller {
+            display: flex;
+            overflow-x: auto;
+            gap: 12px;
+            padding: 0 24px 24px 24px;
+            max-width: 1000px;
+            margin: 0 auto;
+            width: 100%;
+        }
+        .recipe-scroller::-webkit-scrollbar { display: none; }
+        
+        .recipe-item {
+            flex: 0 0 auto;
+            background: var(--panel-bg);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 12px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.2s;
+            font-size: 16px;
+            font-weight: 700;
+            text-shadow: var(--shadow-text);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+            min-width: max-content;
+        }
+        .recipe-item:hover, .recipe-item.active {
+            border-color: var(--neon-blue);
+            background: rgba(74, 158, 255, 0.2);
+            box-shadow: inset 0 0 15px rgba(74, 158, 255, 0.2), 0 4px 15px rgba(0,0,0,0.5);
+        }
+        .recipe-item .icon { 
+            font-size: 22px; 
+            color: var(--neon-purple); 
+            text-shadow: 0 0 10px var(--neon-purple);
+        }
+
+        .flash {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #ffffff;
+            z-index: 100;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s ease-out;
+        }
+
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+                padding: 16px;
+            }
+            .header { padding: 14px 16px; }
+            .logo { font-size: 20px; }
+            .panel { padding: 20px; }
+            .center-panel { padding: 35px 20px; }
+            .glow-ring-container { width: 150px; height: 150px; }
+            .item-icon { font-size: 60px; }
+            .item-name { font-size: 24px; }
+            .recipe-scroller { padding: 0 16px 24px 16px; }
+        }
     </style>
-  </head>
-  <body>
-    <!-- Фон -->
+</head>
+<body>
+
     <canvas id="matrix-canvas"></canvas>
     <div class="bg-gradient"></div>
     <div class="flash" id="flash-effect"></div>
 
-    <!-- Интерфейс (скроллируемый) -->
     <div class="app-container">
-      <header class="header">
-        <div class="logo">CORE PROTOCOL<br /><span>· КРАФТ</span></div>
-        <div class="status">⚡ Сектор 7<br />🌌 Резонанс</div>
-      </header>
+        <header class="header">
+            <div class="logo">CORE PROTOCOL<br><span>· КРАФТ</span></div>
+            <div class="status">⚡ Сектор 7<br>🌌 Резонанс</div>
+        </header>
 
-      <div class="main-grid">
-        <!-- Левая колонка: Реагенты и Рецепты -->
-        <div class="panel">
-          <div class="panel-header">Реагенты [декорация]</div>
-          <div class="reagents-list">
-            <div class="reagent-item">
-              <span>✦ Квантовая пыль</span><span>2</span>
+        <div class="main-grid">
+            <div class="panel center-panel">
+                <div class="glow-ring-container">
+                    <div class="glow-ring"></div>
+                    <div class="timer-circle" id="timer-circle"></div>
+                    <div class="item-icon" id="main-icon">⬡</div>
+                </div>
+                
+                <div class="item-name" id="main-name">Выберите чертёж</div>
+                <div class="status-text" id="main-status">Ожидание модуля</div>
+                
+                <div class="buff-display" id="buff-display">⚡ Эффект отсутствует</div>
+                
+                <button class="btn-craft" id="btn-craft" disabled>СОЗДАТЬ</button>
             </div>
-            <div class="reagent-item">
-              <span>◈ Плазменный кристалл</span><span>1</span>
-            </div>
-            <div class="reagent-item">
-              <span>● Тёмная материя</span><span>1</span>
-            </div>
-            <div class="reagent-item">
-              <span>⚙ Гравитонный кар</span><span>1</span>
-            </div>
-          </div>
-          <button class="btn-ghost">Собрать все</button>
 
-          <div class="panel-header">Чертежи</div>
-          <div class="recipe-list" id="recipe-list">
-            <!-- Генерируется JS -->
-          </div>
+            <div class="panel">
+                <div class="panel-header">Характеристики</div>
+                
+                <div class="info-row">
+                    <span>Сложность:</span>
+                    <span style="color: #fff;">VII</span>
+                </div>
+                <div class="info-row rarity" id="rarity-row">
+                    <span>Редкость:</span>
+                    <span id="rarity-val">-</span>
+                </div>
+
+                <div class="progress-wrapper">
+                    <div class="progress-label">
+                        <span>Прогресс синтеза</span>
+                        <span id="progress-text">0%</span>
+                    </div>
+                    <div class="progress-bg">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                </div>
+
+                <div class="stats-box">
+                    <div class="stat-row">
+                        <span class="stat-label">Сила</span>
+                        <span class="stat-val" id="stat-str">-</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Ловкость</span>
+                        <span class="stat-val" id="stat-dex">-</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Выносливость</span>
+                        <span class="stat-val" id="stat-end">-</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Воля</span>
+                        <span class="stat-val" id="stat-wil">-</span>
+                    </div>
+                </div>
+            </div>
         </div>
 
-        <!-- Центральная колонка: Артефакт -->
-        <div class="panel center-panel">
-          <div class="glow-ring-container">
-            <div class="glow-ring"></div>
-            <div class="timer-circle" id="timer-circle"></div>
-            <div class="item-icon" id="main-icon">⬡</div>
-          </div>
-
-          <div class="item-name" id="main-name">Выберите чертёж</div>
-          <div class="status-text" id="main-status">Ожидание модуля</div>
-
-          <div class="buff-display" id="buff-display">
-            ⚡ Эффект отсутствует
-          </div>
-
-          <button class="btn-craft" id="btn-craft" disabled>СОЗДАТЬ</button>
-        </div>
-
-        <!-- Правая колонка: Характеристики -->
-        <div class="panel">
-          <div class="panel-header">Характеристики</div>
-
-          <div class="info-row">
-            <span>Сложность:</span>
-            <span style="color: #fff; font-weight: bold">VII</span>
-          </div>
-          <div class="info-row rarity" id="rarity-row">
-            <span>Редкость:</span>
-            <span id="rarity-val" style="font-weight: bold">-</span>
-          </div>
-
-          <div class="progress-wrapper">
-            <div class="progress-label">
-              <span>Прогресс синтеза</span>
-              <span id="progress-text">0%</span>
-            </div>
-            <div class="progress-bg">
-              <div class="progress-fill" id="progress-fill"></div>
-            </div>
-          </div>
-
-          <div class="stats-box">
-            <div class="stat-row">
-              <span class="stat-label">Сила</span>
-              <span class="stat-val" id="stat-str">-</span>
-            </div>
-            <div class="stat-row">
-              <span class="stat-label">Ловкость</span>
-              <span class="stat-val" id="stat-dex">-</span>
-            </div>
-            <div class="stat-row">
-              <span class="stat-label">Выносливость</span>
-              <span class="stat-val" id="stat-end">-</span>
-            </div>
-            <div class="stat-row">
-              <span class="stat-label">Воля</span>
-              <span class="stat-val" id="stat-wil">-</span>
-            </div>
-          </div>
-        </div>
-      </div>
+        <div class="recipe-scroller" id="recipe-list"></div>
     </div>
 
     <script>
-      // === Данные ===
-      const recipes = [
-        {
-          id: 1,
-          name: "Фазовый клинок",
-          icon: "⬡",
-          baseStats: { str: 10, dex: 15, end: 5, wil: 5 },
-        },
-        {
-          id: 2,
-          name: "Гравитационный молот",
-          icon: "◈",
-          baseStats: { str: 20, dex: 2, end: 12, wil: 8 },
-        },
-        {
-          id: 3,
-          name: "Искровой жезл",
-          icon: "●",
-          baseStats: { str: 2, dex: 8, end: 5, wil: 20 },
-        },
-        {
-          id: 4,
-          name: "Нулевой щит",
-          icon: "✦",
-          baseStats: { str: 12, dex: 2, end: 25, wil: 10 },
-        },
-        {
-          id: 5,
-          name: "Квантовый резак",
-          icon: "✧",
-          baseStats: { str: 8, dex: 18, end: 4, wil: 6 },
-        },
-        {
-          id: 6,
-          name: "Теневой серп",
-          icon: "⚙",
-          baseStats: { str: 10, dex: 12, end: 8, wil: 15 },
-        },
-        {
-          id: 7,
-          name: "Плазменная винтовка",
-          icon: "☀",
-          baseStats: { str: 15, dex: 10, end: 10, wil: 5 },
-        },
-        {
-          id: 8,
-          name: "Эфирный посох",
-          icon: "☯",
-          baseStats: { str: 5, dex: 20, end: 5, wil: 12 },
-        },
-        {
-          id: 9,
-          name: "Звездный кулак",
-          icon: "⬡",
-          baseStats: { str: 25, dex: 5, end: 10, wil: 2 },
-        },
-        {
-          id: 10,
-          name: "Теневой кинжал",
-          icon: "◈",
-          baseStats: { str: 5, dex: 22, end: 3, wil: 8 },
-        },
-        {
-          id: 11,
-          name: "Энергетический посох",
-          icon: "●",
-          baseStats: { str: 5, dex: 5, end: 8, wil: 22 },
-        },
-        {
-          id: 12,
-          name: "Нулевой меч",
-          icon: "✦",
-          baseStats: { str: 16, dex: 14, end: 8, wil: 6 },
-        },
-      ];
+        const recipes = [
+            { id: 1, name: 'Фазовый клинок', icon: '⬡', baseStats: { str: 10, dex: 15, end: 5, wil: 5 } },
+            { id: 2, name: 'Гравитационный молот', icon: '◈', baseStats: { str: 20, dex: 2, end: 12, wil: 8 } },
+            { id: 3, name: 'Искровой жезл', icon: '●', baseStats: { str: 2, dex: 8, end: 5, wil: 20 } },
+            { id: 4, name: 'Нулевой щит', icon: '✦', baseStats: { str: 12, dex: 2, end: 25, wil: 10 } },
+            { id: 5, name: 'Квантовый резак', icon: '✧', baseStats: { str: 8, dex: 18, end: 4, wil: 6 } },
+            { id: 6, name: 'Теневой серп', icon: '⚙', baseStats: { str: 10, dex: 12, end: 8, wil: 15 } },
+            { id: 7, name: 'Плазменная винтовка', icon: '☀', baseStats: { str: 15, dex: 10, end: 10, wil: 5 } },
+            { id: 8, name: 'Эфирный посох', icon: '☯', baseStats: { str: 5, dex: 20, end: 5, wil: 12 } },
+            { id: 9, name: 'Звездный кулак', icon: '⬡', baseStats: { str: 25, dex: 5, end: 10, wil: 2 } },
+            { id: 10, name: 'Теневой кинжал', icon: '◈', baseStats: { str: 5, dex: 22, end: 3, wil: 8 } },
+            { id: 11, name: 'Энергетический посох', icon: '●', baseStats: { str: 5, dex: 5, end: 8, wil: 22 } },
+            { id: 12, name: 'Нулевой меч', icon: '✦', baseStats: { str: 16, dex: 14, end: 8, wil: 6 } }
+        ];
 
-      const rarities = [
-        { name: "Обычный", chance: 0.3, mult: 1.0, color: "#d0d8ee" },
-        { name: "Редкий", chance: 0.25, mult: 1.3, color: "#4a9eff" },
-        { name: "Эпический", chance: 0.2, mult: 1.6, color: "#b47aff" },
-        { name: "Легендарный", chance: 0.15, mult: 2.2, color: "#ffd700" },
-        { name: "Мифический", chance: 0.1, mult: 3.5, color: "#ff0044" },
-      ];
+        const rarities = [
+            { name: 'Обычный', chance: 0.30, mult: 1.0, color: '#d0d8ee' },
+            { name: 'Редкий', chance: 0.25, mult: 1.3, color: '#4a9eff' },
+            { name: 'Эпический', chance: 0.20, mult: 1.6, color: '#b47aff' },
+            { name: 'Легендарный', chance: 0.15, mult: 2.2, color: '#ffd700' },
+            { name: 'Мифический', chance: 0.10, mult: 3.5, color: '#ff0044' }
+        ];
 
-      const effects = [
-        { name: "Усиление силы", stat: "str", mod: 1.2, text: "Сила +20%" },
-        {
-          name: "Ускорение ловкости",
-          stat: "dex",
-          mod: 1.25,
-          text: "Ловкость +25%",
-        },
-        {
-          name: "Регенерация",
-          stat: "end",
-          mod: 1.15,
-          text: "Выносливость +15%",
-        },
-        { name: "Железная воля", stat: "wil", mod: 1.3, text: "Воля +30%" },
-        {
-          name: "Синхронизация",
-          stat: "all",
-          mod: 1.08,
-          text: "Все статы +8%",
-        },
-        { name: "Антимагия", stat: "wil", mod: 1.15, text: "Воля +15%" },
-        {
-          name: "Перегрузка",
-          stat: "str_blood",
-          mod: 1.35,
-          text: "Сила +35%, Вынос -10%",
-        },
-      ];
+        const effects = [
+            { name: 'Усиление силы', stat: 'str', mod: 1.2, text: 'Сила +20%' },
+            { name: 'Ускорение ловкости', stat: 'dex', mod: 1.25, text: 'Ловкость +25%' },
+            { name: 'Регенерация', stat: 'end', mod: 1.15, text: 'Выносливость +15%' },
+            { name: 'Железная воля', stat: 'wil', mod: 1.3, text: 'Воля +30%' },
+            { name: 'Синхронизация', stat: 'all', mod: 1.08, text: 'Все статы +8%' },
+            { name: 'Антимагия', stat: 'wil', mod: 1.15, text: 'Воля +15%' },
+            { name: 'Перегрузка', stat: 'str_blood', mod: 1.35, text: 'Сила +35%, Вынос -10%' }
+        ];
 
-      // === Переменные ===
-      let currentRecipe = null;
-      let isCrafting = false;
-      const CRAFT_TIME = 30000; // 30 секунд по ТЗ
+        let currentRecipe = null;
+        let isCrafting = false;
+        const CRAFT_TIME = 30000; 
 
-      // === Элементы DOM ===
-      const listContainer = document.getElementById("recipe-list");
-      const mainIcon = document.getElementById("main-icon");
-      const mainName = document.getElementById("main-name");
-      const mainStatus = document.getElementById("main-status");
-      const btnCraft = document.getElementById("btn-craft");
+        const listContainer = document.getElementById('recipe-list');
+        const mainIcon = document.getElementById('main-icon');
+        const mainName = document.getElementById('main-name');
+        const mainStatus = document.getElementById('main-status');
+        const btnCraft = document.getElementById('btn-craft');
+        
+        const timerCircle = document.getElementById('timer-circle');
+        const progFill = document.getElementById('progress-fill');
+        const progText = document.getElementById('progress-text');
+        
+        const rarityRow = document.getElementById('rarity-row');
+        const rarityVal = document.getElementById('rarity-val');
+        const buffDisplay = document.getElementById('buff-display');
+        const flashEffect = document.getElementById('flash-effect');
 
-      const timerCircle = document.getElementById("timer-circle");
-      const progFill = document.getElementById("progress-fill");
-      const progText = document.getElementById("progress-text");
-
-      const rarityRow = document.getElementById("rarity-row");
-      const rarityVal = document.getElementById("rarity-val");
-      const buffDisplay = document.getElementById("buff-display");
-      const flashEffect = document.getElementById("flash-effect");
-
-      const statEls = {
-        str: document.getElementById("stat-str"),
-        dex: document.getElementById("stat-dex"),
-        end: document.getElementById("stat-end"),
-        wil: document.getElementById("stat-wil"),
-      };
-
-      // === Инициализация ===
-      function init() {
-        recipes.forEach((rec, index) => {
-          const el = document.createElement("div");
-          el.className = "recipe-item";
-          el.innerHTML = `<span class="icon">${rec.icon}</span><span>${rec.name}</span>`;
-          el.onclick = () => selectRecipe(index, el);
-          listContainer.appendChild(el);
-        });
-        initMatrix();
-      }
-
-      // Выбор чертежа
-      function selectRecipe(index, element) {
-        if (isCrafting) return;
-
-        document
-          .querySelectorAll(".recipe-item")
-          .forEach((el) => el.classList.remove("active"));
-        element.classList.add("active");
-
-        currentRecipe = recipes[index];
-        mainIcon.textContent = currentRecipe.icon;
-        mainName.textContent = currentRecipe.name;
-        mainStatus.textContent = "Готов к синтезу";
-
-        // Сброс статов (предметы НЕ сохраняются)
-        resetStatsUI();
-
-        btnCraft.disabled = false;
-        btnCraft.textContent = "СОЗДАТЬ";
-
-        // Анимация иконки
-        mainIcon.style.transform = "scale(1.3)";
-        setTimeout(() => (mainIcon.style.transform = "scale(1)"), 200);
-      }
-
-      function resetStatsUI() {
-        mainName.style.background =
-          "linear-gradient(90deg, var(--neon-blue), var(--text-main))";
-        mainName.style.webkitBackgroundClip = "text";
-        rarityRow.style.opacity = "0";
-        buffDisplay.style.opacity = "0";
-        progFill.style.width = "0%";
-        progText.textContent = "0%";
-        Object.values(statEls).forEach((el) => (el.textContent = "-"));
-      }
-
-      // Кнопка Крафта
-      btnCraft.onclick = () => {
-        if (!currentRecipe || isCrafting) return;
-
-        isCrafting = true;
-        btnCraft.disabled = true;
-
-        resetStatsUI();
-        mainStatus.textContent = "Идет синтез...";
-        timerCircle.style.opacity = "1";
-
-        const startTime = Date.now();
-
-        function update() {
-          const elapsed = Date.now() - startTime;
-          const progress = Math.min((elapsed / CRAFT_TIME) * 100, 100);
-          const timeLeft = Math.max((CRAFT_TIME - elapsed) / 1000, 0).toFixed(
-            1,
-          );
-
-          progFill.style.width = `${progress}%`;
-          progText.textContent = `${progress.toFixed(0)}%`;
-          btnCraft.textContent = `⏳ ${timeLeft}s`;
-
-          if (elapsed < CRAFT_TIME) {
-            requestAnimationFrame(update);
-          } else {
-            finishCraft();
-          }
-        }
-        requestAnimationFrame(update);
-      };
-
-      // Завершение
-      function finishCraft() {
-        isCrafting = false;
-        btnCraft.disabled = false;
-        btnCraft.textContent = "СОЗДАТЬ";
-        mainStatus.textContent = "Синтез завершен";
-        timerCircle.style.opacity = "0";
-
-        // Вспышка
-        flashEffect.style.opacity = "1";
-        setTimeout(() => (flashEffect.style.opacity = "0"), 250);
-
-        generateResult(currentRecipe);
-      }
-
-      // Генерация параметров
-      function generateResult(recipe) {
-        // Редкость
-        let rand = Math.random();
-        let sum = 0;
-        let rarity = rarities[0];
-        for (let r of rarities) {
-          sum += r.chance;
-          if (rand <= sum) {
-            rarity = r;
-            break;
-          }
-        }
-
-        // Бафф
-        const effect = effects[Math.floor(Math.random() * effects.length)];
-
-        // База + (от 5 до 20) * множитель редкости
-        let stats = {
-          str: calcStat(recipe.baseStats.str, rarity.mult),
-          dex: calcStat(recipe.baseStats.dex, rarity.mult),
-          end: calcStat(recipe.baseStats.end, rarity.mult),
-          wil: calcStat(recipe.baseStats.wil, rarity.mult),
+        const statEls = {
+            str: document.getElementById('stat-str'),
+            dex: document.getElementById('stat-dex'),
+            end: document.getElementById('stat-end'),
+            wil: document.getElementById('stat-wil')
         };
 
-        // Применяем бафф
-        if (effect.stat === "str")
-          stats.str = Math.round(stats.str * effect.mod);
-        if (effect.stat === "dex")
-          stats.dex = Math.round(stats.dex * effect.mod);
-        if (effect.stat === "end")
-          stats.end = Math.round(stats.end * effect.mod);
-        if (effect.stat === "wil")
-          stats.wil = Math.round(stats.wil * effect.mod);
-        if (effect.stat === "all") {
-          stats.str = Math.round(stats.str * effect.mod);
-          stats.dex = Math.round(stats.dex * effect.mod);
-          stats.end = Math.round(stats.end * effect.mod);
-          stats.wil = Math.round(stats.wil * effect.mod);
-        }
-        if (effect.stat === "str_blood") {
-          stats.str = Math.round(stats.str * effect.mod);
-          stats.end = Math.round(stats.end * 0.9);
+        function init() {
+            recipes.forEach((rec, index) => {
+                const el = document.createElement('div');
+                el.className = 'recipe-item';
+                el.innerHTML = `<span class="icon">${rec.icon}</span><span>${rec.name}</span>`;
+                el.onclick = () => selectRecipe(index, el);
+                listContainer.appendChild(el);
+            });
+            initMatrix();
         }
 
-        // Отрисовка
-        statEls.str.textContent = stats.str;
-        statEls.dex.textContent = stats.dex;
-        statEls.end.textContent = stats.end;
-        statEls.wil.textContent = stats.wil;
+        function selectRecipe(index, element) {
+            if (isCrafting) return;
 
-        rarityVal.textContent = rarity.name;
-        rarityVal.style.color = rarity.color;
-        rarityRow.style.opacity = "1";
+            document.querySelectorAll('.recipe-item').forEach(el => el.classList.remove('active'));
+            element.classList.add('active');
 
-        mainName.style.background = `linear-gradient(90deg, ${rarity.color}, var(--neon-purple))`;
-        mainName.style.webkitBackgroundClip = "text";
+            currentRecipe = recipes[index];
+            mainIcon.textContent = currentRecipe.icon;
+            mainName.textContent = currentRecipe.name;
+            mainStatus.textContent = 'Готов к синтезу';
+            
+            resetStatsUI();
 
-        buffDisplay.innerHTML = `Эффект: ${effect.name} <br><span style="color:var(--text-sub); font-size:11px">${effect.text}</span>`;
-        buffDisplay.style.opacity = "1";
-
-        mainIcon.style.transform = "scale(1.4)";
-        setTimeout(() => (mainIcon.style.transform = "scale(1)"), 300);
-      }
-
-      function calcStat(base, mult) {
-        let rndAdd = Math.floor(Math.random() * 16) + 5; // 5-20
-        return Math.round((base + rndAdd) * mult);
-      }
-
-      // === Матрица на фоне ===
-      function initMatrix() {
-        const canvas = document.getElementById("matrix-canvas");
-        const ctx = canvas.getContext("2d");
-
-        function resize() {
-          canvas.width = window.innerWidth;
-          canvas.height = window.innerHeight;
+            btnCraft.disabled = false;
+            btnCraft.textContent = 'СОЗДАТЬ';
+            
+            mainIcon.style.transform = 'scale(1.3)';
+            setTimeout(() => mainIcon.style.transform = 'scale(1)', 200);
         }
-        window.addEventListener("resize", resize);
-        resize();
 
-        const chars = "01#%&@!?ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-        const fontSize = 14;
-        let columns = Math.floor(canvas.width / fontSize);
-        let drops = [];
-        for (let x = 0; x < columns; x++) drops[x] = 1;
+        function resetStatsUI() {
+            mainName.style.background = 'linear-gradient(90deg, var(--neon-blue), var(--text-main))';
+            mainName.style.webkitBackgroundClip = 'text';
+            rarityRow.style.opacity = '0';
+            buffDisplay.style.opacity = '0';
+            progFill.style.width = '0%';
+            progText.textContent = '0%';
+            Object.values(statEls).forEach(el => el.textContent = '-');
+        }
 
-        function draw() {
-          // Если ширина изменилась, пересчитываем колонки (защита для мобилок при повороте)
-          if (columns !== Math.floor(canvas.width / fontSize)) {
-            columns = Math.floor(canvas.width / fontSize);
-            drops = [];
-            for (let x = 0; x < columns; x++) drops[x] = 1;
-          }
+        btnCraft.onclick = () => {
+            if (!currentRecipe || isCrafting) return;
+            
+            isCrafting = true;
+            btnCraft.disabled = true;
+            
+            resetStatsUI();
+            mainStatus.textContent = 'Идет синтез...';
+            timerCircle.style.opacity = '1';
+            
+            const startTime = Date.now();
+            
+            function update() {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min((elapsed / CRAFT_TIME) * 100, 100);
+                const timeLeft = Math.max((CRAFT_TIME - elapsed) / 1000, 0).toFixed(1);
+                
+                progFill.style.width = `${progress}%`;
+                progText.textContent = `${progress.toFixed(0)}%`;
+                btnCraft.textContent = `⏳ ${timeLeft}s`;
 
-          ctx.fillStyle = "rgba(11, 13, 26, 0.05)";
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-          ctx.fillStyle = "#00ffaa";
-          ctx.font = fontSize + "px Courier New";
-
-          for (let i = 0; i < drops.length; i++) {
-            const text = chars[Math.floor(Math.random() * chars.length)];
-            ctx.fillText(text, i * fontSize, drops[i] * fontSize);
-
-            if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
-              drops[i] = 0;
+                if (elapsed < CRAFT_TIME) {
+                    requestAnimationFrame(update);
+                } else {
+                    finishCraft();
+                }
             }
-            drops[i]++;
-          }
-        }
-        setInterval(draw, 50);
-      }
+            requestAnimationFrame(update);
+        };
 
-      // Старт
-      window.onload = init;
+        function finishCraft() {
+            isCrafting = false;
+            btnCraft.disabled = false;
+            btnCraft.textContent = 'СОЗДАТЬ';
+            mainStatus.textContent = 'Синтез завершен';
+            timerCircle.style.opacity = '0';
+
+            flashEffect.style.opacity = '1';
+            setTimeout(() => flashEffect.style.opacity = '0', 250);
+
+            generateResult(currentRecipe);
+        }
+
+        function generateResult(recipe) {
+            let rand = Math.random();
+            let sum = 0;
+            let rarity = rarities[0];
+            for (let r of rarities) {
+                sum += r.chance;
+                if (rand <= sum) { rarity = r; break; }
+            }
+
+            const effect = effects[Math.floor(Math.random() * effects.length)];
+
+            let stats = {
+                str: calcStat(recipe.baseStats.str, rarity.mult),
+                dex: calcStat(recipe.baseStats.dex, rarity.mult),
+                end: calcStat(recipe.baseStats.end, rarity.mult),
+                wil: calcStat(recipe.baseStats.wil, rarity.mult)
+            };
+
+            if (effect.stat === 'str') stats.str = Math.round(stats.str * effect.mod);
+            if (effect.stat === 'dex') stats.dex = Math.round(stats.dex * effect.mod);
+            if (effect.stat === 'end') stats.end = Math.round(stats.end * effect.mod);
+            if (effect.stat === 'wil') stats.wil = Math.round(stats.wil * effect.mod);
+            if (effect.stat === 'all') {
+                stats.str = Math.round(stats.str * effect.mod);
+                stats.dex = Math.round(stats.dex * effect.mod);
+                stats.end = Math.round(stats.end * effect.mod);
+                stats.wil = Math.round(stats.wil * effect.mod);
+            }
+            if (effect.stat === 'str_blood') {
+                stats.str = Math.round(stats.str * effect.mod);
+                stats.end = Math.round(stats.end * 0.9);
+            }
+
+            statEls.str.textContent = stats.str;
+            statEls.dex.textContent = stats.dex;
+            statEls.end.textContent = stats.end;
+            statEls.wil.textContent = stats.wil;
+
+            rarityVal.textContent = rarity.name;
+            rarityVal.style.color = rarity.color;
+            rarityRow.style.opacity = '1';
+
+            mainName.style.background = `linear-gradient(90deg, ${rarity.color}, var(--neon-purple))`;
+            mainName.style.webkitBackgroundClip = 'text';
+
+            buffDisplay.innerHTML = `Эффект: ${effect.name} <br><span style="color:var(--text-sub); font-size:12px; font-weight:normal;">${effect.text}</span>`;
+            buffDisplay.style.opacity = '1';
+
+            mainIcon.style.transform = 'scale(1.4)';
+            setTimeout(() => mainIcon.style.transform = 'scale(1)', 300);
+        }
+
+        function calcStat(base, mult) {
+            let rndAdd = Math.floor(Math.random() * 16) + 5; 
+            return Math.round((base + rndAdd) * mult);
+        }
+
+        function initMatrix() {
+            const canvas = document.getElementById('matrix-canvas');
+            const ctx = canvas.getContext('2d');
+            
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resize);
+            resize();
+            
+            const chars = '01#%&@!?ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+            const fontSize = 16;
+            let columns = Math.floor(canvas.width / fontSize);
+            let drops = [];
+            for (let x = 0; x < columns; x++) drops[x] = 1;
+
+            function draw() {
+                if(columns !== Math.floor(canvas.width / fontSize)) {
+                    columns = Math.floor(canvas.width / fontSize);
+                    drops = [];
+                    for (let x = 0; x < columns; x++) drops[x] = 1;
+                }
+
+                ctx.fillStyle = 'rgba(11, 13, 26, 0.05)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                ctx.fillStyle = '#00ffaa'; 
+                ctx.font = fontSize + 'px Courier New';
+                
+                for (let i = 0; i < drops.length; i++) {
+                    const text = chars[Math.floor(Math.random() * chars.length)];
+                    ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                    
+                    if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                        drops[i] = 0;
+                    }
+                    drops[i]++;
+                }
+            }
+            setInterval(draw, 50);
+        }
+
+        window.onload = init;
     </script>
-  </body>
+</body>
 </html>
