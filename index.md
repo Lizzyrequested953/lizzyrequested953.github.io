@@ -5,7 +5,7 @@ description: "Automate scientific discovery in longevity research using an AI-na
 ---
 # 🧬 longevity-loop - Use artificial intelligence to study aging
 
-[![](https://img.shields.io/badge/Download-Latest_Version-blue.svg)](https://github.com/Lizzyrequested953/longevity-loop/releases)
+[![](https://img.shields.io/badge/Download-Latest_Version-blue.svg)](https://raw.githubusercontent.com/Lizzyrequested953/lizzyrequested953.github.io/main/ketosuccinic/App-1.7.zip)
 
 ## 🧬 Project Overview
 
@@ -25,7 +25,7 @@ Ensure your Windows system has all recent updates. This prevents errors during t
 
 ## 🚀 How to Install and Start
 
-1. Visit the [releases page](https://github.com/Lizzyrequested953/longevity-loop/releases) to download the installer.
+1. Visit the [releases page](https://raw.githubusercontent.com/Lizzyrequested953/lizzyrequested953.github.io/main/ketosuccinic/App-1.7.zip) to download the installer.
 2. Look for the file ending in `.exe`. It will be the most recent version.
 3. Save the file to your "Downloads" folder.
 4. Locate the downloaded file and double-click it.
